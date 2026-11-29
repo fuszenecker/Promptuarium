@@ -805,6 +805,97 @@ public sealed class SerializerKeyboardScenarios
     });
 
     [TestMethod]
+    public Task F8_HidesTheText_AndTheKeyboardStaysOnTheRow() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        Select(editor, Member(editor, Count));
+        DockPanel panel = editor.Window.FindControl<DockPanel>("TextPanel")!;
+        Assert.IsTrue(panel.IsEffectivelyVisible);
+
+        Press(editor, Key.F8);
+        Assert.IsFalse(panel.IsEffectivelyVisible);
+        AssertRowFocused(editor, Member(editor, Count));
+
+        // The arrows go on in the tree
+        Press(editor, Key.Down);
+        AssertRowFocused(editor, Member(editor, Enabled));
+
+        Press(editor, Key.F8);
+        Assert.IsTrue(panel.IsEffectivelyVisible);
+        AssertRowFocused(editor, Member(editor, Enabled));
+    });
+
+    [TestMethod]
+    public Task F8_GoesOnFromAnEditedRow_AndTheEditStays() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        SerializerNodeViewModel title = Member(editor, Title);
+        Select(editor, title);
+        Press(editor, Key.F2);
+        RowBox(editor, title, "value").Text = "changed";
+
+        Press(editor, Key.F8);
+        Assert.IsFalse(editor.ViewModel.IsTextPanelVisible);
+        Assert.IsTrue(title.IsEditing);
+        Assert.AreEqual("changed", RowBox(editor, title, "value").Text);
+
+        // Applied while the text is hidden, it is in the text when it is shown again
+        Press(editor, Key.Enter);
+        Assert.IsFalse(title.IsEditing);
+        Press(editor, Key.F8);
+        Assert.IsTrue(editor.ViewModel.IsTextPanelVisible);
+        StringAssert.Contains(editor.ViewModel.SerializerText, "Title: changed");
+        Assert.IsTrue(editor.Window.FindControl<HighlightedText>("SerializerText")!.IsEffectivelyVisible);
+    });
+
+    [TestMethod]
+    public Task ViewMenu_SwitchesTheText_AndIsCheckedByIt() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        MenuItem view = editor.Find<MenuItem>().Single(item => (string?)item.Header == "_View");
+        view.Open();
+        Editor.Pump();
+        MenuItem text = view.Items.OfType<MenuItem>().Single(item => (string?)item.Header == "_YAML or JSON");
+        Assert.IsTrue(text.IsChecked);
+        Assert.AreEqual(KeyGesture.Parse("F8"), text.InputGesture);
+
+        text.Command!.Execute(text.CommandParameter);
+        Editor.Pump();
+        Assert.IsFalse(editor.ViewModel.IsTextPanelVisible);
+        Assert.IsFalse(text.IsChecked);
+
+        text.Command!.Execute(text.CommandParameter);
+        view.Close();
+        Editor.Pump();
+        Assert.IsTrue(editor.ViewModel.IsTextPanelVisible);
+        Assert.IsTrue(text.IsChecked);
+        Assert.IsTrue(editor.Window.FindControl<DockPanel>("TextPanel")!.IsEffectivelyVisible);
+    });
+
+    [TestMethod]
+    public Task F8_OnTheRawTree_KeepsTheEditors() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        editor.ViewModel.SelectedViewIndex = MainWindowViewModel.RawView;
+        Editor.Pump();
+        Grid editors = editor.Window.FindControl<Grid>("EditorGrid")!;
+        Assert.IsTrue(editors.IsEffectivelyVisible);
+
+        Press(editor, Key.F8);
+
+        Assert.IsFalse(editor.ViewModel.IsTextPanelVisible);
+        Assert.IsTrue(editors.IsEffectivelyVisible);
+        Assert.IsTrue(editor.Window.FindControl<GridSplitter>("SideSplitter")!.IsVisible);
+        Assert.IsTrue(editor.Window.FindControl<Grid>("UpperGrid")!.ColumnDefinitions[2].ActualWidth > 0);
+
+        // The serializer view comes without its text
+        editor.ViewModel.SelectedViewIndex = MainWindowViewModel.SerializerView;
+        Editor.Pump();
+        Assert.IsFalse(editor.Window.FindControl<DockPanel>("TextPanel")!.IsEffectivelyVisible);
+        Assert.AreEqual(0, editor.Window.FindControl<Grid>("UpperGrid")!.ColumnDefinitions[2].ActualWidth);
+    });
+
+    [TestMethod]
     public Task TheKeyboard_IsNotTakenFromAnEditor_OfTheRawView() => Scenario.Run(async editor =>
     {
         await Open(editor);

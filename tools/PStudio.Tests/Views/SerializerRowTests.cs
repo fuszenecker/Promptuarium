@@ -38,6 +38,7 @@ public sealed class SerializerRowTests
     [DataRow(Key.F1, KeyModifiers.None)]
     [DataRow(Key.F6, KeyModifiers.None)]
     [DataRow(Key.F7, KeyModifiers.None)]
+    [DataRow(Key.F8, KeyModifiers.None)]
     [DataRow(Key.F24, KeyModifiers.Shift)]
     public void KeysWithCtrlOrAlt_AndTheFunctionKeys_GoOn(Key key, KeyModifiers modifiers)
     {

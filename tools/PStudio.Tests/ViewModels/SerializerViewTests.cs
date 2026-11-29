@@ -144,6 +144,70 @@ public sealed class SerializerViewTests
     }
 
     [TestMethod]
+    public void HiddenText_IsNotMade_AndShownAgainItHasTheEdits()
+    {
+        MainWindowViewModel sut = Open(PromptuariumSerializer.ToElement(new Sample()));
+        StringAssert.Contains(sut.SerializerText, "Count: 3");
+        sut.ToggleTextPanelCommand.Execute(null);
+
+        SerializerNodeViewModel count = sut.SerializerRoots[0].Children[1];
+        count.ValueText = "42";
+        Assert.IsTrue(count.CommitValue());
+        sut.IsJsonShown = true;
+
+        // Hidden, the text is left as it was (it is not made for nothing)
+        StringAssert.Contains(sut.SerializerText, "Count: 3");
+
+        sut.ToggleTextPanelCommand.Execute(null);
+        StringAssert.Contains(sut.SerializerText, "\"Count\": 42");
+    }
+
+    [TestMethod]
+    public void TextPanel_CanBeSwitchedOnTheRawTreeToo()
+    {
+        MainWindowViewModel sut = Create();
+        sut.SelectedViewIndex = MainWindowViewModel.RawView;
+
+        sut.ToggleTextPanelCommand.Execute(null);
+
+        // Nothing changes on the raw tree, but the choice is kept for the serializer view
+        Assert.IsTrue(sut.IsSidePanelShown);
+        Assert.IsFalse(settings.Settings.View.IsTextPanelVisible);
+        sut.SelectedViewIndex = MainWindowViewModel.SerializerView;
+        Assert.IsFalse(sut.IsTextPanelShown);
+        Assert.IsFalse(sut.IsSidePanelShown);
+    }
+
+    [TestMethod]
+    public void HiddenSerializerView_ShowsTheEditors_WhateverTheText()
+    {
+        MainWindowViewModel sut = Create();
+        sut.ToggleTextPanelCommand.Execute(null);
+        Assert.IsFalse(sut.IsSidePanelShown);
+
+        sut.ToggleSerializerPanelCommand.Execute(null);
+
+        Assert.AreEqual(MainWindowViewModel.RawView, sut.SelectedViewIndex);
+        Assert.IsTrue(sut.IsSidePanelShown);
+        Assert.IsFalse(sut.IsTextPanelShown);
+    }
+
+    [TestMethod]
+    public void ChangesOfTheTextPanel_AreNotified()
+    {
+        MainWindowViewModel sut = Create();
+        var changed = new List<string?>();
+        sut.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        sut.ToggleTextPanelCommand.Execute(null);
+        CollectionAssert.IsSubsetOf(new[] { nameof(sut.IsTextPanelVisible), nameof(sut.IsTextPanelShown), nameof(sut.IsSidePanelShown) }, changed);
+
+        changed.Clear();
+        sut.SelectedViewIndex = MainWindowViewModel.RawView;
+        CollectionAssert.IsSubsetOf(new[] { nameof(sut.IsTextPanelShown), nameof(sut.IsSidePanelShown) }, changed);
+    }
+
+    [TestMethod]
     public void TabOfTheSerializerView_ComesToTheFront_AndGoesAwayWithIt()
     {
         MainWindowViewModel sut = Create();

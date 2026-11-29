@@ -25,6 +25,37 @@ public sealed class SettingsStoreTests
     public void MissingFile_GivesTheDefaults()
     {
         Assert.IsTrue(new SettingsStore(SettingsPath).Settings.View.IsChunkPanelVisible);
+        Assert.IsTrue(new SettingsStore(SettingsPath).Settings.View.IsTextPanelVisible);
+    }
+
+    [TestMethod]
+    public void HiddenTextPanel_IsReadByANewStore()
+    {
+        var store = new SettingsStore(SettingsPath);
+        store.Settings.View.IsTextPanelVisible = false;
+
+        store.Save();
+
+        Assert.IsFalse(new SettingsStore(SettingsPath).Settings.View.IsTextPanelVisible);
+    }
+
+    [TestMethod]
+    public void AFileWithoutTheTextPanel_ShowsIt()
+    {
+        var store = new SettingsStore(SettingsPath);
+        store.Settings.View.IsChunkPanelVisible = false;
+        store.Save();
+
+        // An older file: the view without IsTextPanelVisible
+        Element tree = Element.FromBytes(File.ReadAllBytes(SettingsPath));
+        static IEnumerable<Element> All(Element element) => element.Children.SelectMany(All).Prepend(element);
+        Element member = All(tree).Single(child => child.Data.AsUtf8String() == "IsTextPanelVisible");
+        member.Parent!.Detach(member);
+        File.WriteAllBytes(SettingsPath, tree.ToBytes());
+
+        StudioSettings settings = new SettingsStore(SettingsPath).Settings;
+        Assert.IsFalse(settings.View.IsChunkPanelVisible);
+        Assert.IsTrue(settings.View.IsTextPanelVisible);
     }
 
     [TestMethod]
