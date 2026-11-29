@@ -101,6 +101,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         isChunkPanelVisible = settings.Settings.View.IsChunkPanelVisible;
         isSerializerPanelVisible = settings.Settings.View.IsSerializerPanelVisible;
         isYamlShown = settings.Settings.View.IsYamlShown;
+        isTextPanelVisible = settings.Settings.View.IsTextPanelVisible;
         settings.Saved += OnSettingsSaved;
         RefreshRecentFiles();
 

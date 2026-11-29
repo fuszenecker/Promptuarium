@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.VisualTree;
 using PStudio.Models;
+using PStudio.ViewModels;
 using PStudio.Views;
 
 namespace PStudio.Headless.Tests;
@@ -112,6 +114,57 @@ public sealed class LayoutScenarios
         var stored = new PStudio.Services.SettingsStore(Path.Combine(editor.Directory, "settings.prmt")).Settings.Layout;
         Assert.AreEqual(1000, stored.Width);
         Assert.AreEqual(180, stored.ChunkPanelHeight);
+        return Task.CompletedTask;
+    });
+
+    [TestMethod]
+    public Task F8_HidesTheText_AndTheTreeGetsTheWholeWidth() => Scenario.Run(editor =>
+    {
+        var window = new MainWindow { DataContext = editor.ViewModel };
+        window.Show();
+        Grid upper = window.FindControl<Grid>("UpperGrid")!;
+        upper.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+        upper.ColumnDefinitions[2].Width = new GridLength(2, GridUnitType.Star);
+        Editor.Pump();
+        Assert.AreEqual(MainWindowViewModel.SerializerView, editor.ViewModel.SelectedViewIndex);
+        Assert.IsTrue(window.FindControl<DockPanel>("TextPanel")!.IsEffectivelyVisible);
+
+        window.KeyPress(Avalonia.Input.Key.F8, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.F8, null);
+        Editor.Pump();
+
+        Assert.IsFalse(editor.ViewModel.IsTextPanelVisible);
+        Assert.IsFalse(window.FindControl<DockPanel>("TextPanel")!.IsEffectivelyVisible);
+        Assert.IsFalse(window.FindControl<GridSplitter>("SideSplitter")!.IsVisible);
+        Assert.AreEqual(0, upper.ColumnDefinitions[2].ActualWidth);
+        Assert.AreEqual(upper.Bounds.Width, upper.ColumnDefinitions[0].ActualWidth, 1);
+
+        // The raw tree has its editors beside it, in the width they had
+        editor.ViewModel.SelectedViewIndex = MainWindowViewModel.RawView;
+        Editor.Pump();
+        Assert.AreEqual(2, upper.ColumnDefinitions[2].ActualWidth / upper.ColumnDefinitions[0].ActualWidth, 0.05);
+        editor.ViewModel.SelectedViewIndex = MainWindowViewModel.SerializerView;
+        Editor.Pump();
+
+        // Closed with the text hidden, the widths it had are stored
+        window.Close();
+        Editor.Pump();
+        Assert.AreEqual(2, editor.ViewModel.Layout.SideWidth / editor.ViewModel.Layout.TreeWidth, 0.05);
+        Assert.IsFalse(new PStudio.Services.SettingsStore(Path.Combine(editor.Directory, "settings.prmt")).Settings.View.IsTextPanelVisible);
+        return Task.CompletedTask;
+    });
+
+    [TestMethod]
+    public Task HiddenText_IsHiddenWhenTheWindowOpens() => Scenario.Run(editor =>
+    {
+        editor.ViewModel.IsTextPanelVisible = false;
+
+        var window = new MainWindow { DataContext = editor.ViewModel };
+        window.Show();
+        Editor.Pump();
+
+        Grid upper = window.FindControl<Grid>("UpperGrid")!;
+        Assert.AreEqual(0, upper.ColumnDefinitions[2].ActualWidth);
+        Assert.IsFalse(window.FindControl<GridSplitter>("SideSplitter")!.IsVisible);
         return Task.CompletedTask;
     });
 

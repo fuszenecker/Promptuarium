@@ -29,6 +29,11 @@ public partial class MainWindow : Window
     private bool closeConfirmed;
     private GridLength chunkPanelHeight = new(220);
 
+    // The widths of the trees and of the side, kept while the side is hidden (the tree has the whole width)
+    private GridLength treeWidth = new(5, GridUnitType.Star);
+    private GridLength sideWidth = new(4, GridUnitType.Star);
+    private bool sideHidden;
+
     private NodeViewModel? dragged;
     private Point dragStart;
     private bool dragging;
@@ -76,6 +81,7 @@ public partial class MainWindow : Window
             // The layout of the previous session; the panel may be hidden from the start
             RestoreLayout(viewModel.Layout);
             ShowChunkPanel(viewModel.IsChunkPanelVisible);
+            ShowSidePanel(viewModel.IsSidePanelShown);
         }
 
         base.OnDataContextChanged(e);
@@ -153,6 +159,11 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (e.PropertyName == nameof(MainWindowViewModel.IsSidePanelShown))
+        {
+            ShowSidePanel(viewModel.IsSidePanelShown);
+            return;
+        }
 
         // Another tab: the keyboard goes to the selected row of its tree
         if (e.PropertyName == nameof(MainWindowViewModel.SelectedViewIndex))
@@ -496,8 +507,14 @@ public partial class MainWindow : Window
             layout.HasPosition = true;
         }
 
-        // The widths and the heights as proportions (stars), so they fit a window of another size too
-        if (UpperGrid.ColumnDefinitions[0].ActualWidth > 0 && UpperGrid.ColumnDefinitions[2].ActualWidth > 0)
+        // The widths and the heights as proportions (stars), so they fit a window of another size too; a hidden side
+        // keeps the widths it had
+        if (sideHidden)
+        {
+            layout.TreeWidth = Math.Round(treeWidth.Value);
+            layout.SideWidth = Math.Round(sideWidth.Value);
+        }
+        else if (UpperGrid.ColumnDefinitions[0].ActualWidth > 0 && UpperGrid.ColumnDefinitions[2].ActualWidth > 0)
         {
             layout.TreeWidth = Math.Round(UpperGrid.ColumnDefinitions[0].ActualWidth);
             layout.SideWidth = Math.Round(UpperGrid.ColumnDefinitions[2].ActualWidth);
@@ -511,6 +528,34 @@ public partial class MainWindow : Window
             layout.MetaDataHeight = Math.Round(EditorGrid.RowDefinitions[1].ActualHeight);
             layout.DataHeight = Math.Round(EditorGrid.RowDefinitions[3].ActualHeight);
         }
+    }
+
+    // A hidden side (the serializer view without its text) gives its column to the tree, and gets its width back when
+    // it is shown again
+    private void ShowSidePanel(bool visible)
+    {
+        ColumnDefinitions columns = UpperGrid.ColumnDefinitions;
+
+        if (visible == !sideHidden)
+        {
+            return;
+        }
+
+        if (visible)
+        {
+            columns[0].Width = treeWidth;
+            columns[2].Width = sideWidth;
+        }
+        else
+        {
+            // The widths as dragged (stars by the actual widths), or as restored if the window is not laid out yet
+            treeWidth = columns[0].ActualWidth > 0 && columns[2].ActualWidth > 0 ? new GridLength(columns[0].ActualWidth, GridUnitType.Star) : columns[0].Width;
+            sideWidth = columns[2].ActualWidth > 0 ? new GridLength(columns[2].ActualWidth, GridUnitType.Star) : columns[2].Width;
+            columns[0].Width = new GridLength(1, GridUnitType.Star);
+            columns[2].Width = new GridLength(0);
+        }
+
+        sideHidden = !visible;
     }
 
     // The hidden chunk panel gives its row back to the editor (and gets its height back when it is shown again)

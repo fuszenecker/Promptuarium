@@ -34,6 +34,9 @@ public sealed class ViewSettings
 
     /// <summary>Whether the text beside the serializer view is YAML (otherwise JSON).</summary>
     public bool IsYamlShown { get; set; } = true;
+
+    /// <summary>Whether the YAML or the JSON is shown beside the serializer view (View / YAML or JSON).</summary>
+    public bool IsTextPanelVisible { get; set; } = true;
 }
 
 /// <summary>

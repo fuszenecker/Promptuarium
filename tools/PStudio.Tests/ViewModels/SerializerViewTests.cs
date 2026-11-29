@@ -106,6 +106,44 @@ public sealed class SerializerViewTests
     }
 
     [TestMethod]
+    public void TextBesideTheView_CanBeHidden_AndTheChoiceIsKept()
+    {
+        MainWindowViewModel sut = Create();
+        Assert.IsTrue(sut.IsTextPanelShown);
+        Assert.IsTrue(sut.IsSidePanelShown);
+
+        sut.ToggleTextPanelCommand.Execute(null);
+
+        Assert.IsFalse(sut.IsTextPanelShown);
+        Assert.IsFalse(sut.IsSidePanelShown);
+        Assert.IsTrue(sut.IsSerializerPanelShown);
+        Assert.IsFalse(settings.Settings.View.IsTextPanelVisible);
+        settings.Received().Save();
+
+        // The raw tree keeps its editors beside it
+        sut.SelectedViewIndex = MainWindowViewModel.RawView;
+        Assert.IsTrue(sut.IsSidePanelShown);
+        Assert.IsFalse(sut.IsTextPanelShown);
+
+        // Shown again, the text is made at once
+        sut.SelectedViewIndex = MainWindowViewModel.SerializerView;
+        sut.ToggleTextPanelCommand.Execute(null);
+        Assert.IsTrue(sut.IsTextPanelShown);
+        Assert.IsFalse(string.IsNullOrEmpty(sut.SerializerText));
+    }
+
+    [TestMethod]
+    public void HiddenText_IsRememberedFromTheSettings()
+    {
+        settings.Settings.View.IsTextPanelVisible = false;
+
+        MainWindowViewModel sut = Create();
+
+        Assert.IsFalse(sut.IsTextPanelVisible);
+        Assert.IsFalse(sut.IsSidePanelShown);
+    }
+
+    [TestMethod]
     public void TabOfTheSerializerView_ComesToTheFront_AndGoesAwayWithIt()
     {
         MainWindowViewModel sut = Create();

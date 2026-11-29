@@ -35,8 +35,22 @@ public sealed partial class MainWindowViewModel
 
     // The tab of the tree: the raw view or the serializer view
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsRawViewSelected))]
+    [NotifyPropertyChangedFor(nameof(IsRawViewSelected), nameof(IsTextPanelShown), nameof(IsSidePanelShown))]
     private int selectedViewIndex;
+
+    // Whether the YAML or the JSON is shown beside the serializer view (F8; the choice is kept)
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTextPanelShown), nameof(IsSidePanelShown))]
+    private bool isTextPanelVisible = true;
+
+    /// <summary>Whether the YAML or the JSON is shown: the serializer view is in front, and the text is switched on.</summary>
+    public bool IsTextPanelShown => !IsRawViewSelected && IsTextPanelVisible;
+
+    /// <summary>
+    /// Whether anything is shown right of the trees: the editors of the raw tree, or the text beside the serializer view;
+    /// otherwise the tree gets the whole width.
+    /// </summary>
+    public bool IsSidePanelShown => IsRawViewSelected || IsTextPanelVisible;
 
     /// <summary>
     /// Whether the raw tree is shown, with the editors of the metadata and the data beside it; the serializer view edits
@@ -118,6 +132,17 @@ public sealed partial class MainWindowViewModel
 
     partial void OnIsSerializableChanged(bool value) => ShowRawViewIfNeeded();
 
+    [RelayCommand]
+    private void ToggleTextPanel() => IsTextPanelVisible = !IsTextPanelVisible;
+
+    // The choice is kept for the next windows and sessions; the text is made only while it is shown
+    partial void OnIsTextPanelVisibleChanged(bool value)
+    {
+        settings.Settings.View.IsTextPanelVisible = value;
+        settings.Save();
+        RefreshSerializerText();
+    }
+
     // The editors of the metadata and the data are hidden with the raw tree: their edits are applied first (an invalid one is dropped)
     partial void OnIsYamlShownChanged(bool value)
     {
@@ -129,7 +154,7 @@ public sealed partial class MainWindowViewModel
     // The tree as YAML or JSON (a BLOB is !!binary or base64, the comments are # lines in YAML)
     private void RefreshSerializerText()
     {
-        if (IsRawViewSelected || !IsSerializable)
+        if (!IsTextPanelShown || !IsSerializable)
         {
             return;
         }

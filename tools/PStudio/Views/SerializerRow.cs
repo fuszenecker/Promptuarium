@@ -8,7 +8,7 @@ namespace PStudio.Views;
 /// A row of the serializer view. While it is edited, the keys that its boxes leave unhandled (the arrows, Home, End,
 /// Page Up, Page Down, Space, Insert, Delete, +, -, *) stop here: they do not reach the tree, so they neither move its
 /// selection nor expand, collapse, add, delete or move its values. The keys with Ctrl or Alt, and the function keys,
-/// go on (Ctrl+S, F7).
+/// go on (Ctrl+S, F7, F8).
 /// </summary>
 public sealed class SerializerRow : Grid
 {

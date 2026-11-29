@@ -16,6 +16,7 @@
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
     <KeyBinding Gesture="F6" Command="{Binding ToggleChunkPanelCommand}" />
     <KeyBinding Gesture="F7" Command="{Binding ToggleSerializerPanelCommand}" />
+    <KeyBinding Gesture="F8" Command="{Binding ToggleTextPanelCommand}" />
   </Window.KeyBindings>
 
   <DockPanel>
@@ -60,6 +61,8 @@
         <MenuItem Header="_Chunks" ToggleType="CheckBox" IsChecked="{Binding IsChunkPanelVisible, Mode=OneWay}" Command="{Binding ToggleChunkPanelCommand}" InputGesture="F6" />
         <MenuItem Header="_Serializer" ToggleType="CheckBox" IsChecked="{Binding IsSerializerPanelVisible, Mode=OneWay}" Command="{Binding ToggleSerializerPanelCommand}" InputGesture="F7"
                   ToolTip.Tip="The tree as the values of the serializer format" />
+        <MenuItem Header="_YAML or JSON" ToggleType="CheckBox" IsChecked="{Binding IsTextPanelVisible, Mode=OneWay}" Command="{Binding ToggleTextPanelCommand}" InputGesture="F8"
+                  ToolTip.Tip="The tree as YAML or JSON beside the serializer view" />
         <Separator />
         <MenuItem Header="_Reset Types" Command="{Binding ResetTypesCommand}" ToolTip.Tip="Forget the forms chosen for the metadata and the data of the nodes of this tree" />
       </MenuItem>
@@ -130,7 +133,7 @@
           </TabItem>
 
           <TabItem x:Name="SerializerTab" Header="Serializer" IsVisible="{Binding IsSerializerPanelShown}"
-                   ToolTip.Tip="The tree as the values of the serializer format (F7)">
+                   ToolTip.Tip="The tree as the values of the serializer format (F7; F8 shows or hides the YAML or the JSON beside it)">
         <DockPanel x:Name="SerializerPanel" Margin="8,6,8,8">
           <StackPanel DockPanel.Dock="Top" Classes="groupHeader">
             <DockPanel>
@@ -219,10 +222,10 @@
           </TabItem>
         </TabControl>
 
-        <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" />
+        <GridSplitter x:Name="SideSplitter" Grid.Column="1" Width="4" ResizeDirection="Columns" IsVisible="{Binding IsSidePanelShown}" />
 
         <!-- Beside the serializer view, which edits in its tree: the tree as YAML or JSON, colored -->
-        <DockPanel x:Name="TextPanel" Grid.Column="2" Margin="6,6,8,6" IsVisible="{Binding !IsRawViewSelected}">
+        <DockPanel x:Name="TextPanel" Grid.Column="2" Margin="6,6,8,6" IsVisible="{Binding IsTextPanelShown}">
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,6">
             <RadioButton Classes="format" Content="YAML" GroupName="TextFormat" IsChecked="{Binding IsYamlShown}" />
             <RadioButton Classes="format" Content="JSON" GroupName="TextFormat" IsChecked="{Binding IsJsonShown}" />
