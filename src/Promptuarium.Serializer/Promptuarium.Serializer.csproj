@@ -12,7 +12,7 @@
     <Title>Promptuarium.Serializer</Title>
     <Description>A general serializer between .NET objects and Promptuarium trees in the PRMT:CFG1-LE layout: typed holders, byte[] as BLOB, no JSON in between; layering (Populate), records, attributes.</Description>
     <PackageTags>promptuarium serializer serialization configuration binary tree</PackageTags>
-    <PackageReleaseNotes>Still experimental (opt-in PRMTSER000). A packaging release: the serializer is unchanged since 8.4.1 (only the version of the package differs), so it still has CONTAINER (0xF1) in version 2 of the layout and enums by their number. Released together with Promptuarium 8.4.1.2, the first release pushed to nuget.org by the release workflow.</PackageReleaseNotes>
+    <PackageReleaseNotes>Still experimental (opt-in PRMTSER000). New: PromptuariumSerializer.Validate(root, options) checks the structure of a tree without reading it into a type (the root, the tags, the type codes, the holders, the values with their sizes, canonical forms, ranges and UTF-8, the nested trees and the comments, within MaxDepth and LoadOptions) and reports every problem with the path of its node as a ValidationProblem (error or warning); PromptuariumSerializer.IsValid(root, options) tells whether it found no error. The signature is not checked; a repeated name and a type of version 2 in a tree signed for version 1 are warnings. Reading and writing are unchanged since 8.4.1 (CONTAINER (0xF1) in version 2 of the layout, enums by their number). PStudio uses it to show its serializer view.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
