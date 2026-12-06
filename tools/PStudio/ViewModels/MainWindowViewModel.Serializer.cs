@@ -88,7 +88,8 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(
         nameof(SerializerAddCommand), nameof(SerializerAddAfterCommand), nameof(SerializerDeleteCommand),
-        nameof(SerializerMoveUpCommand), nameof(SerializerMoveDownCommand), nameof(SerializerOpenContainerCommand))]
+        nameof(SerializerMoveUpCommand), nameof(SerializerMoveDownCommand), nameof(SerializerIndentCommand), nameof(SerializerOutdentCommand),
+        nameof(SerializerOpenContainerCommand))]
     private SerializerNodeViewModel? selectedSerializerNode;
 
     /// <summary>Raised when the name (or the value) of a new member or element should get the keyboard focus.</summary>
@@ -469,6 +470,25 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanSerializerMoveDown))]
     private void SerializerMoveDown() => SerializerMoveBy(+1);
 
+    /// <summary>The value goes into the object or the array before it, as its last member or element.</summary>
+    [RelayCommand(CanExecute = nameof(CanSerializerIndent))]
+    private void SerializerIndent()
+    {
+        SerializerNodeViewModel node = SelectedSerializerNode!;
+        SerializerNodeViewModel previous = node.Parent!.Children[node.Parent.Children.IndexOf(node) - 1];
+        previous.IsExpanded = true;
+        MoveSerializerValue(node, previous, previous.Holder.Children.Count);
+    }
+
+    /// <summary>The value goes out of its object or array, after it.</summary>
+    [RelayCommand(CanExecute = nameof(CanSerializerOutdent))]
+    private void SerializerOutdent()
+    {
+        SerializerNodeViewModel node = SelectedSerializerNode!;
+        SerializerNodeViewModel parent = node.Parent!;
+        MoveSerializerValue(node, parent.Parent!, parent.Holder.Index + 1);
+    }
+
     [RelayCommand(CanExecute = nameof(IsContainerSelected))]
     private void SerializerOpenContainer()
     {
@@ -481,6 +501,10 @@ public sealed partial class MainWindowViewModel
     private bool HasSerializerSelection() => SelectedSerializerNode is not null;
 
     private bool IsSerializerValueSelected() => SelectedSerializerNode is { IsRoot: false };
+
+    private bool CanSerializerIndent() => SelectedSerializerNode is { Parent: { } parent } node && parent.Children.IndexOf(node) is > 0 and var index && parent.Children[index - 1].IsStructure;
+
+    private bool CanSerializerOutdent() => SelectedSerializerNode is { Parent.Parent: not null };
 
     private bool IsContainerSelected() => SelectedSerializerNode is { IsContainer: true };
 
@@ -514,6 +538,33 @@ public sealed partial class MainWindowViewModel
             added.IsEditing = true;
             SerializerEditRequested?.Invoke(added);
         }
+    }
+
+    // A value moved into another object or array, at the index of its raw children: in an array it is an element (without
+    // a name); in an object a member, with its name if the object does not have it yet, otherwise with a new one
+    private void MoveSerializerValue(SerializerNodeViewModel node, SerializerNodeViewModel target, int index)
+    {
+        if (!BeginSerializerEdit())
+        {
+            return;
+        }
+
+        NodeViewModel holder = node.Holder;
+        string? name = null;
+
+        if (target.Type == ObjectType)
+        {
+            IEnumerable<string> names = target.Children.Where(child => child != node).Select(child => child.NameText);
+            name = node.IsMember && !names.Contains(node.NameText, StringComparer.OrdinalIgnoreCase) ? node.NameText : NewName(names, node.IsMember && node.NameText.Length > 0 ? node.NameText : "name");
+        }
+
+        holder.Parent!.Detach(holder);
+        holder.SetMetaData(new[] { name is null ? ItemTag : NameTag });
+        holder.SetData(name is null ? ReadOnlyMemory<byte>.Empty : System.Text.Encoding.UTF8.GetBytes(name));
+        target.Holder.Insert(Math.Min(index, target.Holder.Children.Count), holder);
+
+        Changed(holder, $"Moved to {holder.Path}");
+        OnPropertyChanged(nameof(SelectedNode));
     }
 
     private void SerializerMoveBy(int offset)
@@ -560,6 +611,8 @@ public sealed partial class MainWindowViewModel
     {
         SerializerMoveUpCommand.NotifyCanExecuteChanged();
         SerializerMoveDownCommand.NotifyCanExecuteChanged();
+        SerializerIndentCommand.NotifyCanExecuteChanged();
+        SerializerOutdentCommand.NotifyCanExecuteChanged();
         SerializerOpenContainerCommand.NotifyCanExecuteChanged();
     }
 }

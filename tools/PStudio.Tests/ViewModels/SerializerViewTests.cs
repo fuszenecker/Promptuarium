@@ -363,6 +363,74 @@ public sealed class SerializerViewTests
     }
 
     [TestMethod]
+    public void IndentAndOutdent_MoveAValueIntoTheObjectOrArrayBeforeIt_AndOutOfIt()
+    {
+        MainWindowViewModel sut = Open(PromptuariumSerializer.ToElement(new Sample()));
+        SerializerNodeViewModel root = sut.SerializerRoots[0];
+
+        // Only into an object or an array before it, only out of a value that is not a member of the root
+        sut.SelectedSerializerNode = root.Children[2];
+        Assert.IsFalse(sut.SerializerIndentCommand.CanExecute(null), "Count before Enabled is no object nor array");
+        Assert.IsFalse(sut.SerializerOutdentCommand.CanExecute(null), "a member of the root can not go out");
+        sut.SelectedSerializerNode = root;
+        Assert.IsFalse(sut.SerializerIndentCommand.CanExecute(null));
+        Assert.IsFalse(sut.SerializerOutdentCommand.CanExecute(null));
+
+        // A member out of its object keeps its name, and goes back into it with it
+        SerializerNodeViewModel inner = root.Children[4];
+        sut.SelectedSerializerNode = inner.Children[0];
+        Assert.IsTrue(sut.SerializerOutdentCommand.CanExecute(null));
+        sut.SerializerOutdentCommand.Execute(null);
+
+        Assert.HasCount(6, root.Children);
+        Assert.IsEmpty(inner.Children);
+        Assert.AreEqual("Rate", root.Children[5].NameText);
+        Assert.AreEqual("1.5", root.Children[5].ValueText);
+        Assert.AreSame(root.Children[5], sut.SelectedSerializerNode);
+        Assert.IsTrue(PromptuariumSerializer.IsValid(sut.Root.Element));
+
+        sut.SerializerIndentCommand.Execute(null);
+        Assert.HasCount(5, root.Children);
+        Assert.AreEqual("Rate", inner.Children.Single().NameText);
+        Assert.AreSame(inner.Children[0], sut.SelectedSerializerNode);
+        Assert.IsTrue(inner.IsExpanded);
+
+        // Into an array a value is an element, without its name; out of it into an object it gets a new name
+        sut.SelectedSerializerNode = inner;
+        sut.SerializerIndentCommand.Execute(null);
+        SerializerNodeViewModel tags = root.Children[3];
+        Assert.HasCount(3, tags.Children);
+        Assert.IsFalse(tags.Children[2].IsMember);
+        Assert.AreEqual("[2]", tags.Children[2].Label);
+        Assert.AreEqual("Rate", tags.Children[2].Children.Single().NameText);
+        Assert.IsTrue(PromptuariumSerializer.IsValid(sut.Root.Element));
+
+        sut.SerializerOutdentCommand.Execute(null);
+        Assert.HasCount(2, tags.Children);
+        Assert.AreEqual("name2", root.Children[4].NameText, "\"name\" is taken: the names are matched regardless of case");
+        Assert.IsTrue(PromptuariumSerializer.IsValid(sut.Root.Element));
+        Assert.IsTrue(sut.IsSerializerPanelShown);
+    }
+
+    [TestMethod]
+    public void Outdent_OfAMemberWhoseNameIsTaken_GivesItANewName()
+    {
+        MainWindowViewModel sut = Open(PromptuariumSerializer.ToElement(new Sample()));
+        SerializerNodeViewModel root = sut.SerializerRoots[0];
+        SerializerNodeViewModel inner = root.Children[4];
+        sut.SelectedSerializerNode = root.Children[1];
+        sut.SerializerAddAfterCommand.Execute(null);
+        root.Children[2].NameText = "rate";
+        root.Children[2].CommitName();
+
+        sut.SelectedSerializerNode = inner.Children[0];
+        sut.SerializerOutdentCommand.Execute(null);
+
+        Assert.AreEqual("Rate2", root.Children[^1].NameText);
+        Assert.IsTrue(PromptuariumSerializer.IsValid(sut.Root.Element));
+    }
+
+    [TestMethod]
     public void Rows_AreTexts_UntilEdited()
     {
         MainWindowViewModel sut = Open(PromptuariumSerializer.ToElement(new Sample()));

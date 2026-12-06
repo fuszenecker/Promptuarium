@@ -257,6 +257,8 @@ public partial class MainWindow : Window
                 Key.Insert => viewModel?.SerializerAddAfterCommand,
                 Key.Up => viewModel?.SerializerMoveUpCommand,
                 Key.Down => viewModel?.SerializerMoveDownCommand,
+                Key.Right => viewModel?.SerializerIndentCommand,
+                Key.Left => viewModel?.SerializerOutdentCommand,
                 _ => null,
             }, e);
             return;

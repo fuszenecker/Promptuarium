@@ -1053,6 +1053,176 @@ public sealed class SerializerKeyboardScenarios
         Assert.AreEqual(editor.ViewModel.SerializerText, text.SelectedText);
     });
 
+    // ---------------------------------------------------------------- Indent and Outdent (Shift+Right, Shift+Left)
+
+    [TestMethod]
+    public Task ShiftRight_MovesTheValueIntoTheArrayBeforeIt_AndShiftLeft_OutOfIt_WithTheKeyboardOnIt() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        Select(editor, Member(editor, Audio));
+
+        Press(editor, Key.Right, RawInputModifiers.Shift);
+
+        Assert.HasCount(4, Root(editor).Children);
+        SerializerNodeViewModel tags = Member(editor, Tags);
+        Assert.HasCount(3, tags.Children);
+        Assert.IsTrue(tags.IsExpanded);
+        SerializerNodeViewModel moved = tags.Children[2];
+        Assert.AreEqual("[2]", moved.Label);
+        AssertRowFocused(editor, moved);
+
+        Press(editor, Key.Left, RawInputModifiers.Shift);
+
+        Assert.HasCount(5, Root(editor).Children);
+        Assert.HasCount(2, tags.Children);
+        Assert.AreEqual("name", Member(editor, Audio).NameText, "an element that becomes a member gets a name");
+        AssertRowFocused(editor, Member(editor, Audio));
+        Assert.IsTrue(PromptuariumSerializer.IsValid(editor.ViewModel.Root.Element));
+    });
+
+    [TestMethod]
+    public Task ShiftLeftAndShiftRight_MoveAMemberOutOfItsObject_AndBackWithItsName() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        SerializerNodeViewModel audio = Member(editor, Audio);
+        audio.IsExpanded = true;
+        Editor.Pump();
+        Select(editor, audio.Children[0]);
+
+        Press(editor, Key.Left, RawInputModifiers.Shift);
+
+        Assert.HasCount(6, Root(editor).Children);
+        Assert.AreEqual("Rate", Root(editor).Children[5].NameText);
+        AssertRowFocused(editor, Root(editor).Children[5]);
+        Assert.AreEqual("Since", audio.Children.Single().NameText);
+
+        Press(editor, Key.Right, RawInputModifiers.Shift);
+
+        Assert.HasCount(5, Root(editor).Children);
+        CollectionAssert.AreEqual(new[] { "Since", "Rate" }, audio.Children.Select(child => child.NameText).ToArray());
+        AssertRowFocused(editor, audio.Children[1]);
+    });
+
+    [TestMethod]
+    public Task ShiftRightAndShiftLeft_WhereTheyCanNotMove_DoNothing() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        byte[] before = editor.ViewModel.Root.Element.ToBytes();
+
+        // Count is after a string; a member of the root can not go out; nor can the root
+        foreach (SerializerNodeViewModel node in new[] { Member(editor, Count), Member(editor, Title), Root(editor) })
+        {
+            Select(editor, node);
+            Press(editor, Key.Right, RawInputModifiers.Shift);
+            Press(editor, Key.Left, RawInputModifiers.Shift);
+            AssertRowFocused(editor, node);
+        }
+
+        CollectionAssert.AreEqual(before, editor.ViewModel.Root.Element.ToBytes());
+        Assert.IsFalse(editor.ViewModel.IsModified);
+    });
+
+    [TestMethod]
+    public Task ShiftRightAndShiftLeft_InTheBoxesOfAnEditedRow_SelectTheText_AndDoNotMoveIt() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        SerializerNodeViewModel audio = Member(editor, Audio);
+        Select(editor, audio);
+        Press(editor, Key.F2);
+
+        foreach (string field in new[] { "name", "comment" })
+        {
+            TextBox box = RowBox(editor, audio, field);
+            box.Text = "abc";
+            box.Focus();
+            Editor.Pump();
+            box.CaretIndex = 0;
+            box.SelectionStart = box.SelectionEnd = 0;
+
+            Press(editor, Key.Right, RawInputModifiers.Shift);
+            Press(editor, Key.Right, RawInputModifiers.Shift);
+            Assert.AreEqual("ab", box.SelectedText, $"Shift+Right in the {field}");
+
+            Press(editor, Key.Left, RawInputModifiers.Shift);
+            Assert.AreEqual("a", box.SelectedText, $"Shift+Left in the {field}");
+
+            Assert.AreSame(audio, Member(editor, Audio), $"{field}: not moved");
+            Assert.HasCount(2, Member(editor, Tags).Children, $"{field}: not moved into Tags");
+            Assert.IsTrue(audio.IsEditing);
+            Assert.AreEqual(field, FocusedField(editor, audio));
+        }
+    });
+
+    [TestMethod]
+    public Task IndentAndOutdentButtons_FollowTheSelection_AndMoveTheValue() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        Button indent = ToolButton(editor, "Indent");
+        Button outdent = ToolButton(editor, "Outdent");
+
+        Select(editor, Member(editor, Count));
+        Assert.IsFalse(indent.IsEffectivelyEnabled);
+        Assert.IsFalse(outdent.IsEffectivelyEnabled);
+
+        Select(editor, Member(editor, Audio));
+        Assert.IsTrue(indent.IsEffectivelyEnabled);
+        Assert.IsFalse(outdent.IsEffectivelyEnabled);
+
+        ClickButton(editor, indent);
+        SerializerNodeViewModel moved = Member(editor, Tags).Children[2];
+        Assert.AreSame(moved, editor.ViewModel.SelectedSerializerNode);
+        Assert.IsFalse(indent.IsEffectivelyEnabled, "the element before it is a string");
+        Assert.IsTrue(outdent.IsEffectivelyEnabled);
+
+        ClickButton(editor, outdent);
+        Assert.HasCount(5, Root(editor).Children);
+        Assert.AreSame(Member(editor, Audio), editor.ViewModel.SelectedSerializerNode);
+        Assert.IsTrue(PromptuariumSerializer.IsValid(editor.ViewModel.Root.Element));
+    });
+
+    [TestMethod]
+    public Task ContextMenu_HasIndentAndOutdent_WithTheirKeys() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        Select(editor, Member(editor, Audio));
+        ContextMenu menu = editor.SerializerTree.ContextMenu!;
+        menu.Open(editor.SerializerTree);
+        Editor.Pump();
+        MenuItem[] items = menu.Items.OfType<MenuItem>().ToArray();
+
+        MenuItem indent = items.Single(item => Equals(item.Header, "Indent"));
+        MenuItem outdent = items.Single(item => Equals(item.Header, "Outdent"));
+
+        Assert.AreSame(editor.ViewModel.SerializerIndentCommand, indent.Command);
+        Assert.AreSame(editor.ViewModel.SerializerOutdentCommand, outdent.Command);
+        Assert.AreEqual(new KeyGesture(Key.Right, KeyModifiers.Shift), indent.InputGesture);
+        Assert.AreEqual(new KeyGesture(Key.Left, KeyModifiers.Shift), outdent.InputGesture);
+        Assert.IsTrue(indent.IsEffectivelyEnabled, "Audio can go into Tags");
+        Assert.IsFalse(outdent.IsEffectivelyEnabled, "a member of the root can not go out");
+
+        // The menu item moves the value
+        indent.Command!.Execute(indent.CommandParameter);
+        menu.Close();
+        Editor.Pump();
+        Assert.HasCount(3, Member(editor, Tags).Children);
+    });
+
+    [TestMethod]
+    public Task AMovedValue_IsShownInTheYaml_AndTheRawTree() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        NodeViewModel holder = Member(editor, Audio).Holder;
+        NodeViewModel tags = Member(editor, Tags).Holder;
+        Select(editor, Member(editor, Audio));
+
+        Press(editor, Key.Right, RawInputModifiers.Shift);
+
+        Assert.AreSame(tags, holder.Parent);
+        Assert.AreSame(holder, editor.ViewModel.SelectedNode);
+        Assert.IsFalse(editor.ViewModel.SerializerText.Contains("\nAudio:"), editor.ViewModel.SerializerText);
+        StringAssert.Contains(editor.ViewModel.SerializerText, "Rate:");
+    });
+
     // ---------------------------------------------------------------- typing as a keyboard does (the key goes down, then its text)
 
     [TestMethod]
@@ -1177,6 +1347,20 @@ public sealed class SerializerKeyboardScenarios
         editor.Type(text);
         Editor.Pump();
         Assert.AreEqual(text, RowBox(editor, node, field).Text);
+    }
+
+    private static Button ToolButton(Editor editor, string name)
+    {
+        return editor.SerializerPanel().GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, name));
+    }
+
+    private static void ClickButton(Editor editor, Button button)
+    {
+        Point middle = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), editor.Window)!.Value;
+        editor.Window.MouseDown(middle, MouseButton.Left);
+        editor.Window.MouseUp(middle, MouseButton.Left);
+        Editor.Pump();
+        Editor.Pump();
     }
 
     private static async Task Open(Editor editor)

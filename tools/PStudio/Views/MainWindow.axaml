@@ -157,6 +157,8 @@
               <Button Classes="tool" Content="Delete" Command="{Binding SerializerDeleteCommand}" ToolTip.Tip="Delete the selected value (Delete)" />
               <Button Classes="tool" Content="Up" Command="{Binding SerializerMoveUpCommand}" ToolTip.Tip="Move the selected value up (Shift+Up)" />
               <Button Classes="tool" Content="Down" Command="{Binding SerializerMoveDownCommand}" ToolTip.Tip="Move the selected value down (Shift+Down)" />
+              <Button Classes="tool" Content="Indent" Command="{Binding SerializerIndentCommand}" ToolTip.Tip="Move the selected value into the object or the array before it (Shift+Right)" />
+              <Button Classes="tool" Content="Outdent" Command="{Binding SerializerOutdentCommand}" ToolTip.Tip="Move the selected value out of its object or array, after it (Shift+Left)" />
             </StackPanel>
             </DockPanel>
           </StackPanel>
@@ -168,7 +170,7 @@
               <!-- The indentation of a level, made up for by SerializerNodeViewModel.NameWidth -->
               <x:Double x:Key="TreeViewItemIndent">20</x:Double>
             </v:SerializerTreeView.Resources>
-            <!-- Insert, Shift+Insert, Delete, Shift+Up and Shift+Down are keys of the rows (MainWindow.OnSerializerKeyDown),
+            <!-- Insert, Shift+Insert, Delete, Shift+Up, Shift+Down, Shift+Right and Shift+Left are keys of the rows (MainWindow.OnSerializerKeyDown),
                  not of the tree: in the boxes of an edited row they edit the text -->
             <v:SerializerTreeView.ContextMenu>
               <ContextMenu>
@@ -177,6 +179,8 @@
                 <Separator />
                 <MenuItem Header="Move Up" Command="{Binding SerializerMoveUpCommand}" InputGesture="Shift+Up" />
                 <MenuItem Header="Move Down" Command="{Binding SerializerMoveDownCommand}" InputGesture="Shift+Down" />
+                <MenuItem Header="Indent" Command="{Binding SerializerIndentCommand}" InputGesture="Shift+Right" />
+                <MenuItem Header="Outdent" Command="{Binding SerializerOutdentCommand}" InputGesture="Shift+Left" />
                 <Separator />
                 <MenuItem Header="Open Container as Nested Tree…" Command="{Binding SerializerOpenContainerCommand}" />
                 <Separator />
