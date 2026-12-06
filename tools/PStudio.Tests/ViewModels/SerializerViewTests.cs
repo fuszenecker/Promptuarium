@@ -85,8 +85,8 @@ public sealed class SerializerViewTests
         Assert.IsFalse(sut.IsSerializable);
         Assert.IsFalse(sut.IsSerializerPanelShown);
         Assert.IsEmpty(sut.SerializerRoots);
-        Assert.IsTrue(sut.IsStatusError);
-        StringAssert.Contains(sut.StatusText, "serializer view is closed");
+        Assert.IsFalse(sut.IsStatusError, "not every tree is serializable: it is no error");
+        StringAssert.Contains(sut.StatusText, "no serializer view");
 
         sut.DeleteCommand.Execute(null);
 

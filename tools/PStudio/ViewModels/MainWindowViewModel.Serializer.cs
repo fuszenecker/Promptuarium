@@ -118,7 +118,7 @@ public sealed partial class MainWindowViewModel
         }
         else if (IsSerializerPanelVisible)
         {
-            ShowStatus($"The serializer view opens when the tree is serializable; now it is not: {SerializerProblem}", error: true);
+            ShowStatus($"No serializer view for this tree: {SerializerProblem}", error: false);
         }
     }
 

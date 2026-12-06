@@ -954,14 +954,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         bool closed = RefreshSerializer();
         NotifySerializerCommands();
 
-        if (closed && IsSerializerPanelVisible)
-        {
-            ShowStatus($"{status}; the tree is not serializable any more, so the serializer view is closed: {SerializerProblem}", error: true);
-        }
-        else
-        {
-            ShowStatus(status, error: false);
-        }
+        // Not every tree is serializable: that the serializer view closed is told, not as an error
+        ShowStatus(closed && IsSerializerPanelVisible ? $"{status} (no serializer view: {SerializerProblem})" : status, error: false);
     }
 
     private void RefreshChunks()
