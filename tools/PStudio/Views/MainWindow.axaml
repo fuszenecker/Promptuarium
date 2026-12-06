@@ -79,6 +79,17 @@
       <Grid x:Name="UpperGrid" Grid.Row="0" ColumnDefinitions="5*,Auto,4*">
         <TabControl x:Name="Views" Grid.Column="0" Margin="6,2,6,6" Padding="0" SelectedIndex="{Binding SelectedViewIndex}">
           <TabItem Header="Raw" ToolTip.Tip="The nodes, with their metadata and data">
+        <DockPanel x:Name="RawPanel" Margin="8,6,8,8">
+          <!-- The buttons do not take the keyboard: it stays in the tree, on the new or the moved node -->
+          <StackPanel DockPanel.Dock="Top" Classes="groupHeader" Orientation="Horizontal" Spacing="4">
+            <Button Classes="tool" Focusable="False" Content="Add Child" Command="{Binding AddChildCommand}" ToolTip.Tip="Add a node into the selected node (Insert)" />
+            <Button Classes="tool" Focusable="False" Content="Add Sibling" Command="{Binding AddSiblingCommand}" ToolTip.Tip="Add a node after the selected node (Shift+Insert)" />
+            <Button Classes="tool" Focusable="False" Content="Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete the selected node (Delete)" />
+            <Button Classes="tool" Focusable="False" Content="Up" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move the selected node up (Shift+Up)" />
+            <Button Classes="tool" Focusable="False" Content="Down" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move the selected node down (Shift+Down)" />
+            <Button Classes="tool" Focusable="False" Content="Indent" Command="{Binding IndentCommand}" ToolTip.Tip="Make the selected node a child of the node before it (Shift+Right)" />
+            <Button Classes="tool" Focusable="False" Content="Outdent" Command="{Binding OutdentCommand}" ToolTip.Tip="Make the selected node a sibling of its parent (Shift+Left)" />
+          </StackPanel>
         <TreeView x:Name="Tree"
                   Background="{DynamicResource RawTreeBackground}"
                   Padding="2,4"
@@ -130,6 +141,7 @@
             </TreeDataTemplate>
           </TreeView.ItemTemplate>
         </TreeView>
+        </DockPanel>
           </TabItem>
 
           <TabItem x:Name="SerializerTab" Header="Serializer" IsVisible="{Binding IsSerializerPanelShown}"

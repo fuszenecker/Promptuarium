@@ -156,6 +156,59 @@ public sealed class EditorScenarios
     });
 
     [TestMethod]
+    public Task ButtonsOfTheRawTree_EditIt_AndTheKeyboardStaysInTheTree() => Scenario.Run(editor =>
+    {
+        editor.ShowRawView();
+        editor.TreeItems.First().Focus();
+        Editor.Pump();
+
+        Button Tool(string name) => editor.Find<Button>().Single(button => Equals(button.Content, name) && button.IsEffectivelyVisible);
+        void Click(string name)
+        {
+            Button button = Tool(name);
+            ClickAt(editor, button, new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), MouseButton.Left);
+            Editor.Pump();
+        }
+
+        Click("Add Child");
+        Click("Add Sibling");
+        Click("Add Sibling");
+
+        Assert.AreEqual(3, editor.ViewModel.Root.Element.Children.Count, editor.ViewModel.StatusText);
+        NodeViewModel last = editor.ViewModel.SelectedNode!;
+        Assert.AreEqual("/2", last.Path);
+        AssertFocused(editor, last);
+        editor.Screenshot("raw-buttons");
+
+        Click("Up");
+        Assert.AreEqual("/1", last.Path);
+        AssertFocused(editor, last);
+
+        Click("Indent");
+        Assert.AreEqual("/0/0", last.Path);
+        AssertFocused(editor, last);
+        Assert.IsFalse(Tool("Indent").IsEffectivelyEnabled, "the first child has no node before it");
+
+        Click("Outdent");
+        Assert.AreEqual("/1", last.Path);
+
+        Click("Down");
+        Assert.AreEqual("/2", last.Path);
+        Assert.IsFalse(Tool("Down").IsEffectivelyEnabled);
+
+        Click("Delete");
+        Assert.AreEqual(2, editor.ViewModel.Root.Element.Children.Count);
+        AssertFocused(editor, editor.ViewModel.SelectedNode!);
+
+        // The keyboard goes on in the tree: Insert adds a child into the selected node
+        NodeViewModel selected = editor.ViewModel.SelectedNode!;
+        editor.Window.KeyPress(Key.Insert, RawInputModifiers.None, PhysicalKey.Insert, null);
+        Editor.Pump();
+        Assert.AreSame(selected, editor.ViewModel.SelectedNode!.Parent);
+        return Task.CompletedTask;
+    });
+
+    [TestMethod]
     public Task ChunkPanel_HighlightsTheChunksOfTheSelectedNode() => Scenario.Run(editor =>
     {
         editor.ViewModel.AddChildCommand.Execute(null);
