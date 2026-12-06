@@ -16,17 +16,35 @@ public sealed class SerializerRowTests
     [DataRow(Key.End)]
     [DataRow(Key.PageUp)]
     [DataRow(Key.PageDown)]
-    [DataRow(Key.Space)]
     [DataRow(Key.Insert)]
     [DataRow(Key.Delete)]
-    [DataRow(Key.Add)]
-    [DataRow(Key.Subtract)]
-    [DataRow(Key.Multiply)]
-    [DataRow(Key.A)]
-    public void KeysWithoutModifiers_StopInTheRow(Key key)
+    public void KeysThatTypeNoText_StopInTheRow(Key key)
     {
         Assert.IsTrue(SerializerRow.StopsHere(new KeyEventArgs { Key = key }));
         Assert.IsTrue(SerializerRow.StopsHere(new KeyEventArgs { Key = key, KeyModifiers = KeyModifiers.Shift }));
+    }
+
+    // A handled key types nothing: these go on to the box (the tree of the row leaves them alone)
+    [TestMethod]
+    [DataRow(Key.A, "a")]
+    [DataRow(Key.D5, "5")]
+    [DataRow(Key.Space, " ")]
+    [DataRow(Key.OemMinus, "-")]
+    [DataRow(Key.Add, "+")]
+    [DataRow(Key.Subtract, "-")]
+    [DataRow(Key.Multiply, "*")]
+    [DataRow(Key.OemPeriod, ".")]
+    [DataRow(Key.None, "ő")]
+    public void KeysThatTypeAText_GoOnToTheBox(Key key, string symbol)
+    {
+        Assert.IsFalse(SerializerRow.StopsHere(new KeyEventArgs { Key = key, KeySymbol = symbol }));
+        Assert.IsFalse(SerializerRow.StopsHere(new KeyEventArgs { Key = key, KeySymbol = symbol.ToUpperInvariant(), KeyModifiers = KeyModifiers.Shift }));
+
+        // Without a symbol, by the key
+        if (key != Key.None)
+        {
+            Assert.IsFalse(SerializerRow.StopsHere(new KeyEventArgs { Key = key }));
+        }
     }
 
     [TestMethod]

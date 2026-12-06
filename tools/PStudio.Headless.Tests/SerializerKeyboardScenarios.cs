@@ -668,7 +668,7 @@ public sealed class SerializerKeyboardScenarios
         TextBox name = RowBox(editor, title, "name");
         name.Text = string.Empty;
 
-        editor.Window.KeyTextInput("My Title");
+        editor.Type("My Title");
         Editor.Pump();
 
         Assert.AreEqual("My Title", name.Text);
@@ -1053,7 +1053,131 @@ public sealed class SerializerKeyboardScenarios
         Assert.AreEqual(editor.ViewModel.SerializerText, text.SelectedText);
     });
 
+    // ---------------------------------------------------------------- typing as a keyboard does (the key goes down, then its text)
+
+    [TestMethod]
+    public Task ANewValue_GetsItsNameTyped_AndItsValue() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        Select(editor, Member(editor, Count));
+        Press(editor, Key.Insert);
+        SerializerNodeViewModel added = Member(editor, Count + 1);
+        Assert.AreEqual("name", FocusedField(editor, added));
+
+        // The name is selected: typing replaces it
+        editor.Type("my name");
+        Assert.AreEqual("my name", RowBox(editor, added, "name").Text);
+
+        Press(editor, Key.Tab);
+        Press(editor, Key.Tab);
+        Assert.AreEqual("value", FocusedField(editor, added));
+        editor.Type("a b-c+d*e 12");
+        Assert.AreEqual("a b-c+d*e 12", RowBox(editor, added, "value").Text);
+        Press(editor, Key.Enter);
+
+        Assert.AreEqual("my name", added.NameText);
+        Assert.AreEqual("a b-c+d*e 12", added.ValueText);
+    });
+
+    [TestMethod]
+    public Task TypedSpacePlusMinusAndStar_InAnEditedRow_DoNotExpandNorCollapseIt() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        SerializerNodeViewModel audio = Member(editor, Audio);
+        Select(editor, audio);
+        Press(editor, Key.F2);
+        Assert.IsFalse(audio.IsExpanded);
+
+        RowBox(editor, audio, "name").Focus();
+        Editor.Pump();
+        RowBox(editor, audio, "name").SelectAll();
+        editor.Type("+ - *");
+
+        Assert.AreEqual("+ - *", RowBox(editor, audio, "name").Text);
+        Assert.IsFalse(audio.IsExpanded);
+        Assert.AreSame(audio, editor.ViewModel.SelectedSerializerNode);
+        Assert.IsTrue(audio.IsEditing);
+    });
+
+    // ---------------------------------------------------------------- the type chosen with the mouse
+
+    [TestMethod]
+    public Task ATypeChosenInTheList_KeepsTheRowEdited_AndItsValueCanBeTyped() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        Member(editor, Audio).IsExpanded = true;
+        Editor.Pump();
+        SerializerNodeViewModel rate = Member(editor, Audio).Children[0];
+        Select(editor, rate);
+        Press(editor, Key.F2);
+
+        ChooseType(editor, rate, "INT8");
+
+        Assert.IsTrue(rate.IsEditing, "the row stays edited after a type is chosen in the list");
+        Assert.AreEqual("INT8", rate.SelectedType.Name);
+        TypeInto(editor, rate, "value", "12");
+        Assert.AreEqual("12", RowBox(editor, rate, "value").Text);
+
+        // Out of the box and back into it
+        RowBox(editor, rate, "comment").Focus();
+        Editor.Pump();
+        TypeInto(editor, rate, "value", "-5");
+        Press(editor, Key.Enter);
+
+        Assert.IsFalse(rate.IsEditing);
+        Assert.AreEqual("-5", rate.ValueText);
+    });
+
+    [TestMethod]
+    public Task ANewValue_WithATypeChosenInTheList_CanBeTyped() => Scenario.Run(async editor =>
+    {
+        await Open(editor);
+        Select(editor, Member(editor, Count));
+        Press(editor, Key.Insert);
+        SerializerNodeViewModel added = Member(editor, Count + 1);
+        Assert.IsTrue(added.IsEditing);
+
+        ChooseType(editor, added, "FLOAT64");
+        Assert.IsTrue(added.IsEditing);
+        ChooseType(editor, added, "INT8");
+        Assert.IsTrue(added.IsEditing);
+
+        TypeInto(editor, added, "value", "100");
+        Press(editor, Key.Enter);
+
+        Assert.IsFalse(added.IsEditing);
+        Assert.AreEqual("INT8", added.SelectedType.Name);
+        Assert.AreEqual("100", added.ValueText);
+    });
+
     // ---------------------------------------------------------------- helpers
+
+    // A type chosen as with the mouse: the list is opened (the keyboard goes into it), an item chosen, the list closed
+    private static void ChooseType(Editor editor, SerializerNodeViewModel node, string type)
+    {
+        ComboBox box = RowOf(editor, node).GetVisualDescendants().OfType<ComboBox>().Single(combo => combo.IsEffectivelyVisible);
+        box.IsDropDownOpen = true;
+        Editor.Pump();
+        ComboBoxItem? item = box.ContainerFromIndex(box.SelectedIndex) as ComboBoxItem;
+        item?.Focus();
+        Editor.Pump();
+        box.SelectedItem = SerializerNodeViewModel.TypeOptions.First(option => option.Name == type);
+        box.IsDropDownOpen = false;
+        Editor.Pump();
+        Editor.Pump();
+    }
+
+    // A click into a box of an edited row, and a text typed there instead of its text
+    private static void TypeInto(Editor editor, SerializerNodeViewModel node, string field, string text)
+    {
+        TextBox box = RowBox(editor, node, field);
+        box.Focus();
+        Editor.Pump();
+        box.SelectAll();
+        editor.Type(text);
+        Editor.Pump();
+        Assert.AreEqual(text, RowBox(editor, node, field).Text);
+    }
 
     private static async Task Open(Editor editor)
     {

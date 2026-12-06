@@ -149,16 +149,16 @@
             </DockPanel>
           </StackPanel>
 
-          <TreeView x:Name="SerializerTree"
+          <v:SerializerTreeView x:Name="SerializerTree"
                     ItemsSource="{Binding SerializerRoots}"
                     SelectedItem="{Binding SelectedSerializerNode}">
-            <TreeView.Resources>
+            <v:SerializerTreeView.Resources>
               <!-- The indentation of a level, made up for by SerializerNodeViewModel.NameWidth -->
               <x:Double x:Key="TreeViewItemIndent">20</x:Double>
-            </TreeView.Resources>
+            </v:SerializerTreeView.Resources>
             <!-- Insert, Shift+Insert, Delete, Shift+Up and Shift+Down are keys of the rows (MainWindow.OnSerializerKeyDown),
                  not of the tree: in the boxes of an edited row they edit the text -->
-            <TreeView.ContextMenu>
+            <v:SerializerTreeView.ContextMenu>
               <ContextMenu>
                 <MenuItem Header="Add" Command="{Binding SerializerAddCommand}" InputGesture="Insert" />
                 <MenuItem Header="Add After" Command="{Binding SerializerAddAfterCommand}" InputGesture="Shift+Insert" />
@@ -170,13 +170,13 @@
                 <Separator />
                 <MenuItem Header="Delete" Command="{Binding SerializerDeleteCommand}" InputGesture="Delete" />
               </ContextMenu>
-            </TreeView.ContextMenu>
-            <TreeView.Styles>
+            </v:SerializerTreeView.ContextMenu>
+            <v:SerializerTreeView.Styles>
               <Style Selector="TreeViewItem" x:DataType="vm:SerializerNodeViewModel">
                 <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
               </Style>
-            </TreeView.Styles>
-            <TreeView.ItemTemplate>
+            </v:SerializerTreeView.Styles>
+            <v:SerializerTreeView.ItemTemplate>
               <TreeDataTemplate x:DataType="vm:SerializerNodeViewModel" ItemsSource="{Binding Children}">
                 <!-- The comment is the tooltip of the row; an edited row has it in a box under the name, the type and the value,
                      spanning them. The name column is narrower by the indentation of the value, so that the names end, and
@@ -216,8 +216,8 @@
                            ScrollViewer.VerticalScrollBarVisibility="Auto" />
                 </v:SerializerRow>
               </TreeDataTemplate>
-            </TreeView.ItemTemplate>
-          </TreeView>
+            </v:SerializerTreeView.ItemTemplate>
+          </v:SerializerTreeView>
         </DockPanel>
           </TabItem>
         </TabControl>

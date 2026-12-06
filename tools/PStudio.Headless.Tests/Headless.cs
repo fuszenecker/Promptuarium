@@ -118,6 +118,54 @@ internal sealed class Editor : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
+    /// <summary>
+    /// Types a text as a keyboard does, key by key: the key goes down (with its symbol), its text is typed only if the
+    /// key was not handled (a handled key types nothing on a real platform), and the key goes up. KeyTextInput alone
+    /// would type even where a real keyboard can not.
+    /// </summary>
+    public void Type(string text)
+    {
+        bool handled = false;
+        EventHandler<Avalonia.Input.KeyEventArgs> watch = (_, e) => handled = e.Handled;
+        Window.AddHandler(Avalonia.Input.InputElement.KeyDownEvent, watch, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+
+        try
+        {
+            foreach (char c in text)
+            {
+                Avalonia.Input.Key key = KeyOf(c);
+                string symbol = c.ToString();
+                handled = false;
+                Window.KeyPress(key, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.None, symbol);
+
+                if (!handled)
+                {
+                    Window.KeyTextInput(symbol);
+                }
+
+                Window.KeyRelease(key, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.None, symbol);
+                Pump();
+            }
+        }
+        finally
+        {
+            Window.RemoveHandler(Avalonia.Input.InputElement.KeyDownEvent, watch);
+        }
+    }
+
+    private static Avalonia.Input.Key KeyOf(char c) => char.ToUpperInvariant(c) switch
+    {
+        >= 'A' and <= 'Z' and var letter => Avalonia.Input.Key.A + (letter - 'A'),
+        >= '0' and <= '9' => Avalonia.Input.Key.D0 + (c - '0'),
+        ' ' => Avalonia.Input.Key.Space,
+        '-' => Avalonia.Input.Key.OemMinus,
+        '+' => Avalonia.Input.Key.OemPlus,
+        '.' => Avalonia.Input.Key.OemPeriod,
+        ',' => Avalonia.Input.Key.OemComma,
+        '*' => Avalonia.Input.Key.Multiply,
+        _ => Avalonia.Input.Key.None,
+    };
+
     /// <summary>Shows the tab of the raw tree (a serializable tree, a new one too, is opened in the serializer view).</summary>
     public void ShowRawView()
     {

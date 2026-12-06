@@ -193,6 +193,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Nor from an edited row of the serializer view: a type chosen in the list of its types (in a popup, outside the
+        // grid) changes the tree, and taking the focus from the list would apply the row and end its editing
+        if (!force && IsEditingSerializerRow())
+        {
+            return;
+        }
+
         // The container of a moved or a new node is created by the next layout pass
         Dispatcher.UIThread.Post(() =>
         {
@@ -208,6 +215,12 @@ public partial class MainWindow : Window
                 item.Focus(NavigationMethod.Directional);
             }
         }, DispatcherPriority.Loaded);
+    }
+
+    private bool IsEditingSerializerRow()
+    {
+        return viewModel is { SelectedViewIndex: MainWindowViewModel.SerializerView }
+            && viewModel.SerializerRoots.SelectMany(root => root.SelfAndDescendants()).Any(node => node.IsEditing);
     }
 
     // Enter applies the edited name or value (Ctrl+Enter the comment), Escape reverts the edits of the value
