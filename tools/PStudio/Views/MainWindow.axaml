@@ -14,6 +14,7 @@
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+    <KeyBinding Gesture="F5" Command="{Binding ReloadCommand}" />
     <KeyBinding Gesture="F6" Command="{Binding ToggleChunkPanelCommand}" />
     <KeyBinding Gesture="F7" Command="{Binding ToggleSerializerPanelCommand}" />
     <KeyBinding Gesture="F8" Command="{Binding ToggleTextPanelCommand}" />
@@ -36,6 +37,7 @@
         <Separator />
         <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
         <MenuItem Header="Save _As…" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
+        <MenuItem Header="Re_load" Command="{Binding ReloadCommand}" InputGesture="F5" ToolTip.Tip="Load the tree again from its file (the unsaved changes are lost, after a question)" />
         <Separator />
         <MenuItem Header="_Close" Command="{Binding CloseCommand}" />
       </MenuItem>

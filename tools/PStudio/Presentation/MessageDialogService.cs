@@ -36,6 +36,42 @@ public sealed class MessageDialogService : IMessageDialogService
     }
 
     /// <inheritdoc/>
+    public async Task<bool> AskReloadAsync(string documentName, ReloadReason reason)
+    {
+        var viewModel = reason == ReloadReason.ChangedOnDisk
+            ? new MessageDialogViewModel(
+                "The file was changed",
+                $"{documentName} was changed by another program.\n\nDo you want to reload it? Your unsaved changes will be lost.",
+                [
+                    new DialogButton("Reload", 1),
+                    new DialogButton("Keep my changes", 0, IsDefault: true, IsCancel: true),
+                ])
+            : new MessageDialogViewModel(
+                "Reload",
+                $"Do you want to reload {documentName} from the disk? Your unsaved changes will be lost.",
+                [
+                    new DialogButton("Reload", 1, IsDefault: true),
+                    new DialogButton("Cancel", 0, IsCancel: true),
+                ]);
+
+        return await ShowAsync(viewModel) == 1;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> AskOverwriteAsync(string documentName)
+    {
+        var viewModel = new MessageDialogViewModel(
+            "The file was changed",
+            $"{documentName} was changed by another program since it was opened.\n\nDo you want to overwrite it with your version? The changes of the other program will be lost.",
+            [
+                new DialogButton("Overwrite", 1),
+                new DialogButton("Cancel", 0, IsDefault: true, IsCancel: true),
+            ]);
+
+        return await ShowAsync(viewModel) == 1;
+    }
+
+    /// <inheritdoc/>
     public async Task ShowErrorAsync(string title, string message)
     {
         await ShowAsync(new MessageDialogViewModel(title, message, [new DialogButton("OK", 0, IsDefault: true, IsCancel: true)]));

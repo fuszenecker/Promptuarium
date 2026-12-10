@@ -47,6 +47,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title), nameof(DocumentName))]
+    [NotifyCanExecuteChangedFor(nameof(ReloadCommand))]
     private string? fileName;
 
     [ObservableProperty]
@@ -207,10 +208,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     /// <returns>False if the file can not be opened</returns>
     public async Task<bool> OpenFileAsync(string path)
     {
+        fileBusy = true;
+
         try
         {
+            // The stamp before reading: a change while the file is read is noticed later
+            FileStamp? stamp = files.GetStamp(path);
             Element root = await files.LoadAsync(path);
             SetTree(root, path);
+            fileStamp = stamp;
             AddRecentFile(path);
             ShowStatus($"Opened {path}", error: false);
             return true;
@@ -222,6 +228,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             ShowStatus($"Can not open {path}: {ex.Message}", error: true);
             await messages.ShowErrorAsync("Can not open the file", $"{path}\n\n{ex.Message}");
             return false;
+        }
+        finally
+        {
+            fileBusy = false;
         }
     }
 
@@ -724,9 +734,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             return false;
         }
 
+        fileBusy = true;
+
         try
         {
+            if (!await ConfirmOverwriteAsync(path))
+            {
+                ShowStatus($"Not saved: {path} was changed by another program", error: false);
+                return false;
+            }
+
             await files.SaveAsync(Root.Element, path);
+            diskChanged = false;
+            fileStamp = files.GetStamp(path);
             FileName = path;
             IsModified = false;
             RememberForms();
@@ -739,6 +759,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             ShowStatus($"Can not save {path}: {ex.Message}", error: true);
             await messages.ShowErrorAsync("Can not save the file", $"{path}\n\n{ex.Message}");
             return false;
+        }
+        finally
+        {
+            fileBusy = false;
         }
     }
 
@@ -809,6 +833,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private void SetTree(Element root, string? path)
     {
         editedNode = null;
+        fileStamp = null;
+        diskChanged = false;
         Roots.Clear();
         Roots.Add(new NodeViewModel(root));
         RecallForms(path);

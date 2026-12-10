@@ -29,4 +29,9 @@ public interface ITreeFileService
     /// Writes a content to a file.
     /// </summary>
     Task WriteBytesAsync(string path, System.ReadOnlyMemory<byte> content);
+
+    /// <summary>
+    /// The time of the last write and the length of a file; null if the file is not there (or can not be read).
+    /// </summary>
+    PStudio.Models.FileStamp? GetStamp(string path);
 }

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using PStudio.Interfaces;
+using PStudio.Models;
 using Promptuarium;
 
 namespace PStudio.Services;
@@ -32,5 +33,19 @@ public sealed class TreeFileService : ITreeFileService
     public async Task WriteBytesAsync(string path, ReadOnlyMemory<byte> content)
     {
         await File.WriteAllBytesAsync(path, content).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public FileStamp? GetStamp(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? new FileStamp(info.LastWriteTimeUtc, info.Length) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
     }
 }

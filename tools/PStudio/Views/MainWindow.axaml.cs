@@ -25,6 +25,10 @@ public partial class MainWindow : Window
 
     private static readonly string[] DropClasses = ["dropBefore", "dropAfter", "dropInside"];
 
+    // How often the file of the tree is checked (while the window is active) for changes by another program
+    private static readonly TimeSpan FileCheckInterval = TimeSpan.FromSeconds(2);
+
+    private readonly DispatcherTimer fileCheckTimer;
     private MainWindowViewModel? viewModel;
     private bool closeConfirmed;
     private GridLength chunkPanelHeight = new(220);
@@ -58,6 +62,20 @@ public partial class MainWindow : Window
         SerializerPanel.AddHandler(LostFocusEvent, OnSerializerLostFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         SerializerTree.AddHandler(GotFocusEvent, OnSerializerGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         SerializerTree.AddHandler(DoubleTappedEvent, OnSerializerDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        // The file is checked when the window is activated, and from time to time while it is active (a dialog of
+        // the window makes it inactive, so no question comes over another one)
+        fileCheckTimer = new DispatcherTimer { Interval = FileCheckInterval };
+        fileCheckTimer.Tick += (_, _) => CheckFile();
+        Activated += (_, _) => CheckFile();
+    }
+
+    private async void CheckFile()
+    {
+        if (IsActive && viewModel is not null)
+        {
+            await viewModel.CheckFileAsync();
+        }
     }
 
     /// <inheritdoc/>
@@ -91,6 +109,7 @@ public partial class MainWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        fileCheckTimer.Start();
 
         // The window fits the screen: at most 90% of its working area (without the panels of the desktop)
         if (Screens.ScreenFromWindow(this) is { } screen)
@@ -135,6 +154,7 @@ public partial class MainWindow : Window
     /// <inheritdoc/>
     protected override void OnClosed(EventArgs e)
     {
+        fileCheckTimer.Stop();
         viewModel?.Closed();
         base.OnClosed(e);
     }
