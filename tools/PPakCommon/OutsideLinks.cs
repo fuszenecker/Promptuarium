@@ -1,11 +1,11 @@
-namespace PPak;
+namespace PPakCommon;
 
 /// <summary>
 /// Finds the unpacked symbolic links that point outside the target directory. A link is followed on the disk, through
 /// every symbolic link on its way (also those of the archive, so a chain of links that are inside one by one, but
 /// lead out together, is found too); a part of the path that is not there is taken as it is written.
 /// </summary>
-internal static class OutsideLinks
+public static class OutsideLinks
 {
     // The most links followed for one path (as the MAXSYMLINKS of Linux); a path with more is a loop, which leads nowhere
     private const int MaxHops = 40;

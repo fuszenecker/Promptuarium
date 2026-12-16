@@ -1,12 +1,12 @@
 using System.Runtime.InteropServices;
 
-namespace PPak;
+namespace PPakCommon;
 
 /// <summary>
 /// The owner and the group of a file on Linux (.NET has no API for them): statx gives the ids, getpwuid and
 /// getgrgid the names. Restoring them (lchown) works only for root.
 /// </summary>
-internal static class UnixOwner
+public static class UnixOwner
 {
     private const int AtFdCwd = -100;
     private const int AtSymlinkNoFollow = 0x100;

@@ -93,8 +93,10 @@ The contents are held in memory, so a file can be at most about 2 GB.
 | [Packer.cs](Packer.cs) | a directory to a tree |
 | [Checker.cs](Checker.cs) | the errors and the warnings of a loaded tree (PPAK_FORMAT.md, 7) |
 | [Unpacker.cs](Unpacker.cs) | a checked tree to a directory |
-| [UnixOwner.cs](UnixOwner.cs) | the owner and the group on Linux (`statx`, `lchown`) |
-| [OutsideLinks.cs](OutsideLinks.cs) | the unpacked symbolic links that point outside the target directory |
+| [PPakCommon/UnixOwner.cs](../PPakCommon/UnixOwner.cs) | the owner and the group on Linux (`statx`, `lchown`) |
+| [PPakCommon/OutsideLinks.cs](../PPakCommon/OutsideLinks.cs) | the unpacked symbolic links that point outside the target directory |
+
+The two files of [PPakCommon](../PPakCommon) do not depend on the format: ppak and ppakz both reference that project.
 
 [PPakZ](../PPakZ/README.md) is the same in a binary form (`PRMT:PPAKZ1-LE`, with compressed contents); it is a different
 format.

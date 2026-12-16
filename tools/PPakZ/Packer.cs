@@ -1,5 +1,5 @@
 using System.IO.Compression;
-using PPak;
+using PPakCommon;
 using Promptuarium;
 using static PPakZ.PPakZFormat;
 

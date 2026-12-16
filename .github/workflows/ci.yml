@@ -32,6 +32,7 @@ jobs:
           dotnet build src/Promptuarium.Serializer/Promptuarium.Serializer.csproj --no-restore -c Release -warnaserror
           dotnet build tools/PEdit/PEdit.csproj --no-restore -c Release -warnaserror
           dotnet build tools/PCfg/PCfg.csproj --no-restore -c Release -warnaserror
+          dotnet build tools/PPakCommon/PPakCommon.csproj --no-restore -c Release -warnaserror
           dotnet build tools/PPak/PPak.csproj --no-restore -c Release -warnaserror
           dotnet build tools/PPakZ/PPakZ.csproj --no-restore -c Release -warnaserror
           dotnet build tools/PStudio/PStudio.csproj --no-restore -c Release -warnaserror

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Promptuarium\Promptuarium.csproj" />
+    <ProjectReference Include="..\PPakCommon\PPakCommon.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

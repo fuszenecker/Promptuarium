@@ -12,6 +12,7 @@
     <Project Path="tools/PCfg/PCfg.csproj" />
     <Project Path="tools/PEdit/PEdit.csproj" />
     <Project Path="tools/PPak/PPak.csproj" />
+    <Project Path="tools/PPakCommon/PPakCommon.csproj" />
     <Project Path="tools/PPakZ/PPakZ.csproj" />
     <Project Path="tools/PStudio/PStudio.csproj" />
     <Project Path="tools/PStudio.Tests/PStudio.Tests.csproj" />
