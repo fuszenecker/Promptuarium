@@ -15,7 +15,9 @@ internal static class Unpacker
     public static void Unpack(Element root, string directory, Action<string> warn)
     {
         System.IO.Directory.CreateDirectory(directory);
-        int owners = Extract(root, directory, warn);
+        var links = new List<string>();
+        int owners = Extract(root, directory, links, warn);
+        OutsideLinks.Warn(links, directory, warn);
 
         if (owners > 0)
         {
@@ -23,8 +25,9 @@ internal static class Unpacker
         }
     }
 
-    // The number of entries whose owners could not be set, because the process is not root
-    private static int Extract(Element directory, string path, Action<string> warn)
+    // The number of entries whose owners could not be set, because the process is not root; the created links are
+    // collected, to be checked when all entries are there
+    private static int Extract(Element directory, string path, List<string> links, Action<string> warn)
     {
         int owners = 0;
 
@@ -37,7 +40,7 @@ internal static class Unpacker
             {
                 case DirectoryKind:
                     System.IO.Directory.CreateDirectory(target);
-                    owners += Extract(entry, target, warn);
+                    owners += Extract(entry, target, links, warn);
                     break;
 
                 case SymlinkKind:
@@ -51,6 +54,7 @@ internal static class Unpacker
                         continue;
                     }
 
+                    links.Add(target);
                     break;
 
                 default:

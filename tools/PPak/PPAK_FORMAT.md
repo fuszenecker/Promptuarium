@@ -182,7 +182,8 @@ is a warning; by default the content is unpacked anyway (`ppak unpack --strict` 
 
 The target of a symbolic link, in UTF-8, written as the link holds it (relative or absolute; it is not resolved, and
 it may point outside the archive or nowhere). A target on an entry that is not a symbolic link is ignored, with a
-warning.
+warning. A link that points outside the target directory is valid, but a reader SHOULD warn about it when it unpacks
+it (section 9).
 
 ### 6.5 owner and group
 
@@ -261,10 +262,12 @@ with the path of the entry), and by default the archive is still unpacked, by it
 | a repeated flag | the first one is used |
 | an info node (other than `entries`) with children | the children are ignored |
 | a symbolic link that can not be created | it is skipped |
+| a symbolic link that points outside the target directory | it is created |
 | an owner or a group that is not known, or can not be set | it is left unchanged |
 
 A reader MAY offer a **strict** mode, in which a warning in the archive is an error, and nothing is written
-(`ppak unpack --strict`). What can not be done on the system (the owners without root) is a warning in both modes.
+(`ppak unpack --strict`). What can not be done on the system (the owners without root), and a link that points outside
+the target directory (it depends on the directory, not only on the archive), is a warning in both modes.
 
 ## 8. Writing
 
@@ -292,6 +295,11 @@ An archive may come from anywhere:
 * A symbolic link may point anywhere. The archive itself never writes through a link it creates (the names are unique
   in a directory, and a link has no entries), but a link that is **already** in the target directory would be followed.
   A reader SHOULD unpack into a new or empty directory (or refuse to follow existing links).
+* A link that points outside the target directory (an absolute target, `..`, or a chain of links that lead out only
+  together, e.g. `d/a` → `..` and `d/b` → `a/..`) lets whoever follows it later reach files outside the archive. A
+  reader SHOULD warn about it: `ppak` follows every created link on the disk when all entries are unpacked, through
+  every link on its way, and warns about those that end outside
+  (`warning: out/up: the symbolic link points outside out: ../etc (/home/user/etc).`).
 * The size of the tree is limited by the length of the file (`LoadOptions.MaxBytes`); `size` is not trusted for
   memory allocation, the length of the content is.
 * The set-user-ID and set-group-ID bits, and the owners, are restored only as they are in the archive; a reader that

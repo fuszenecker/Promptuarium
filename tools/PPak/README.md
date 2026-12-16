@@ -79,7 +79,9 @@ A ppak file may come from anywhere, so `ppak` loads it carefully:
 * the whole archive is checked before anything is written: the signature, the names (not empty, `.` or `..`, no `/`,
   `\` or NUL, unique in a directory, so no entry is written outside the target directory), the contents, and the
   additional information;
-* unpack into a new or empty directory: a symbolic link that is already there would be followed.
+* unpack into a new or empty directory: a symbolic link that is already there would be followed;
+* a symbolic link that points outside the target directory is created, but it is a warning (also without
+  `--strict`, see [PPAK_FORMAT.md](PPAK_FORMAT.md#9-security-considerations)), with its target and where it leads.
 
 The contents are held in memory, so a file can be at most about 2 GB.
 
@@ -92,6 +94,7 @@ The contents are held in memory, so a file can be at most about 2 GB.
 | [Checker.cs](Checker.cs) | the errors and the warnings of a loaded tree (PPAK_FORMAT.md, 7) |
 | [Unpacker.cs](Unpacker.cs) | a checked tree to a directory |
 | [UnixOwner.cs](UnixOwner.cs) | the owner and the group on Linux (`statx`, `lchown`) |
+| [OutsideLinks.cs](OutsideLinks.cs) | the unpacked symbolic links that point outside the target directory |
 
 [PPakZ](../PPakZ/README.md) is the same in a binary form (`PRMT:PPAKZ1-LE`, with compressed contents); it is a different
 format.
