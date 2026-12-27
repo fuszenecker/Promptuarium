@@ -119,7 +119,7 @@ The [examples](examples/README.md) are small applications that use the library, 
 
 Other implementations:
 
-* TypeScript / JavaScript: [promptuarium-js](https://github.com/fuszenecker/promptuarium-js), byte-identical with this one (cross-checked with `pedit`).
+* TypeScript / JavaScript: [PromptuariumJs](https://github.com/fuszenecker/PromptuariumJs), byte-identical with this one (cross-checked with `pedit`).
 
 ## Unit tests
 

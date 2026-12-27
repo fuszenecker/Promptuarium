@@ -1,6 +1,6 @@
 # Plan: version 2 of the serializer format
 
-Status: **specified, implemented in Promptuarium.Serializer, pcfg and PStudio**; promptuarium-js is still to follow.
+Status: **specified, implemented in Promptuarium.Serializer, pcfg and PStudio**; PromptuariumJs is still to follow.
 The format of version 2 (the type codes, the values, the versions and a test vector) is specified in
 [SERIALIZER_FORMAT.md](SERIALIZER_FORMAT.md), which is the reference; this document keeps the decisions and the plan
 of the rest of the work, and is removed when it is done.
@@ -198,7 +198,7 @@ All little-endian.
     such numbers); imported again, they are strings. The other new types become strings (their text, as in version
     1), `DECIMAL` a JSON number with all its digits, the integers JSON numbers.
 * **PStudio**: the type codes by name, and for every type the form that fits it.
-* **promptuarium-js**: reads and writes the same, byte for byte (`BigInt` for the 64- and 128-bit integers).
+* **PromptuariumJs**: reads and writes the same, byte for byte (`BigInt` for the 64- and 128-bit integers).
 * **Benchmarks**: version 1 and version 2 cases in `SerializerBenchmarks` (size and speed).
 
 ## 11. Order of the work
@@ -206,7 +206,7 @@ All little-endian.
 1. ~~The specification: the version 2 section of SERIALIZER_FORMAT.md and its test vectors, before any code.~~ Done.
 2. ~~The serializer: integers and binary floating point, the signature by the content, and the reading rules.~~ Done.
 3. ~~`UUID` and `TIMESTAMP`, then `DATE`, `TIME`, `DATETIME` and `DURATION`, then `DECIMAL` and `BIGINT`.~~ Done.
-4. ~~pcfg and PStudio~~ Done (the typed values are shown and parsed by `tools/Shared/SerializerValues.cs`, shared by both); then promptuarium-js.
+4. ~~pcfg and PStudio~~ Done (the typed values are shown and parsed by `tools/Shared/SerializerValues.cs`, shared by both); then PromptuariumJs.
 
 ## 12. Open questions
 
